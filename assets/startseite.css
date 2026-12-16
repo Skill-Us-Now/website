@@ -110,3 +110,11 @@
   .login-innen { padding: 24px 20px 20px; }
 }
 @media (prefers-color-scheme: dark) { .login, .schritt-ic { box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .85); } }
+
+/* Zugang anfragen */
+.textknopf.inline { display: inline; padding: 0; font-size: inherit; }
+.login-fuss span { flex: 1; }
+.login-fuss a { color: inherit; }
+#f-anfrage textarea { resize: vertical; min-height: 84px; }
+#f-anfrage .knopf { margin-top: 18px; }
+.falle { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

@@ -78,7 +78,24 @@
               <button type="button" class="textknopf" id="andere-mail">Andere Adresse verwenden</button>
             </form>
             <div class="meldung" id="m-login" role="status"></div>
-            <p class="login-fuss"><svg class="ic"><use href="#i-schild"/></svg> Nur für Teilnehmende und das Team von Skill Me Now.</p>
+            <p class="login-fuss"><svg class="ic"><use href="#i-schild"/></svg> <span>Für Teilnehmende und das Team von Skill Me Now. Kein Konto? <button type="button" class="textknopf inline" id="zu-anfrage">Zugang anfragen</button></span></p>
+          </div>
+
+          <div id="l-anfrage" hidden>
+            <h2 id="anfrage-titel">Zugang anfragen</h2>
+            <p class="klein">Du hast kein Skill-Me-Now-Konto, willst aber mitbauen? Schreib uns kurz – wir schalten dich frei und melden uns per Mail.</p>
+            <form id="f-anfrage" novalidate>
+              <label class="feld" for="a-name">Dein Name</label>
+              <input id="a-name" name="name" required maxlength="80" autocomplete="name" placeholder="Vorname Nachname">
+              <label class="feld" for="a-email">E-Mail-Adresse</label>
+              <div class="eingabe-icon"><svg class="ic"><use href="#i-mail"/></svg><input id="a-email" type="email" name="email" required maxlength="254" autocomplete="email" placeholder="name@beispiel.de"></div>
+              <label class="feld" for="a-nachricht">Was möchtest du bauen? <small>(optional)</small></label>
+              <textarea id="a-nachricht" name="nachricht" rows="3" maxlength="1000" placeholder="Zum Beispiel: eine kleine Seite für meinen Verein"></textarea>
+              <div class="falle" aria-hidden="true"><label for="a-firma">Firma</label><input id="a-firma" name="firma" tabindex="-1" autocomplete="off"></div>
+              <button class="knopf voll">Anfrage senden</button>
+            </form>
+            <div class="meldung" id="m-anfrage" role="status"></div>
+            <p class="login-fuss"><svg class="ic"><use href="#i-schild"/></svg> <span>Wir nutzen deine Angaben nur für die Freischaltung. <a href="datenschutz/">Datenschutz</a> · <button type="button" class="textknopf inline" id="zu-login">Zurück zur Anmeldung</button></span></p>
           </div>
 
           <div id="l-ich" hidden>
@@ -221,9 +238,27 @@
     $("#andere-mail").onclick = () => { $("#f-code").hidden = true; $("#f-mail").hidden = false; $("#l-code").value = ""; meldung(""); $("#l-email").focus(); };
     document.querySelectorAll("[data-fokus-login]").forEach((a) => a.addEventListener("click", () => setTimeout(() => { const f = $("#l-email"); if (f && !$("#l-anon").hidden) f.focus({ preventScroll: true }); }, 450)));
 
+    // ---------- Zugang anfragen (ohne Skill-Me-Now-Konto) ----------
+    const zeigeAnfrage = (an) => {
+      $("#l-anon").hidden = an; $("#l-anfrage").hidden = !an;
+      if (an) { $("#anmelden").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("#a-name").focus({ preventScroll: true }), 450); }
+    };
+    $("#zu-anfrage").onclick = () => { history.replaceState(null, "", "#zugang"); zeigeAnfrage(true); };
+    $("#zu-login").onclick = () => { history.replaceState(null, "", location.pathname); zeigeAnfrage(false); };
+    $("#f-anfrage").onsubmit = async (e) => {
+      e.preventDefault();
+      const m = (t, art = "err") => { $("#m-anfrage").className = "meldung " + art; $("#m-anfrage").textContent = t; };
+      const f = e.target, daten = { name: f.name.value.trim(), email: f.email.value.trim(), nachricht: f.nachricht.value.trim(), firma: f.firma.value };
+      if (daten.name.length < 2) return m("Bitte gib deinen Namen an.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(daten.email)) return m("Bitte gib eine gültige E-Mail-Adresse ein.");
+      beschaeftigt(f, true);
+      try { const r = await api("/api/zugang-anfragen", daten); f.hidden = true; m(r.hinweis, "ok"); }
+      catch (x) { m(x.message); } finally { beschaeftigt(f, false); }
+    };
+
     async function ichLaden() {
       let ich;
-      try { ich = await api("/api/ich"); } catch { return; }
+      try { ich = await api("/api/ich"); } catch { if (location.hash === "#zugang") zeigeAnfrage(true); return; }
       const name = ich.email.split("@")[0];
       $("#l-anon").hidden = true; $("#l-ich").hidden = false;
       $("#ich-avatar").textContent = initiale(name);
